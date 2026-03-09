@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXU Shabu POS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- 🏠 HOME PAGE -->
+    <div id="homePage" class="page active">
+        <div class="pos-container">
+            <!-- Sidebar / Table Grid -->
+            <main class="table-section">
+                <header class="section-header">
+                    <h1>NEXU Shabu 🍲</h1>
+                    <div class="header-controls">
+                        <div class="status-legend">
+                            <span class="legend-item">
+                                <div class="dot green"></div> <small>ว่าง</small>
+                            </span>
+                            <span class="legend-item">
+                                <div class="dot red"></div> <small>กำลังทาน</small>
+                            </span>
+                            <span class="legend-item">
+                                <div class="dot yellow"></div> <small>รอเช็คบิล</small>
+                            </span>
+                        </div>
+                        <button class="btn warning" id="btnToggleDashboard" onclick="navigateTo('dashboardPage')">
+                            📊 จัดการร้าน
+                        </button>
+                    </div>
+                </header>
+
+                <div class="table-grid" id="tableGrid">
+                    <!-- Tables will be injected via JS -->
+                </div>
+            </main>
+
+            <!-- Right Panel / Order Details -->
+            <aside class="order-panel" id="orderPanel">
+                <div class="panel-header">
+                    <h2 id="selectedTableLabel">กรุณาเลือกโต๊ะ</h2>
+                    <div id="tableStatusBadge" class="badge hidden">สถานะ</div>
+                </div>
+
+                <div class="panel-content hidden" id="panelContent">
+
+                    <!-- Buffet Selection -->
+                    <section class="control-group">
+                        <h3>ราคาบุฟเฟ่ต์</h3>
+                        <div class="button-group price-select">
+                            <button class="btn outline" data-price="199">199 ฿</button>
+                            <button class="btn outline" data-price="299">299 ฿</button>
+                            <button class="btn outline" data-price="399">399 ฿</button>
+                        </div>
+                    </section>
+
+                    <!-- Customer Count -->
+                    <section class="control-group">
+                        <h3>จำนวนลูกค้า</h3>
+                        <div class="counter-row">
+                            <span class="counter-label">ผู้ใหญ่ (ราคาเต็ม)</span>
+                            <div class="counter-controls">
+                                <button class="btn icon-btn" onclick="updateCount('adult', -1)">-</button>
+                                <span class="count-display" id="adultCountDisplay">0</span>
+                                <button class="btn icon-btn" onclick="updateCount('adult', 1)">+</button>
+                            </div>
+                        </div>
+                        <div class="counter-row">
+                            <span class="counter-label">เด็ก (ครึ่งราคา)</span>
+                            <div class="counter-controls">
+                                <button class="btn icon-btn" onclick="updateCount('child', -1)">-</button>
+                                <span class="count-display" id="childCountDisplay">0</span>
+                                <button class="btn icon-btn" onclick="updateCount('child', 1)">+</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Extras -->
+                    <section class="control-group">
+                        <h3>เพิ่มเติม</h3>
+                        <div class="counter-row">
+                            <span class="counter-label">น้ำรีฟิล (39 ฿)</span>
+                            <div class="counter-controls">
+                                <button class="btn icon-btn" onclick="updateCount('water', -1)">-</button>
+                                <span class="count-display" id="waterCountDisplay">0</span>
+                                <button class="btn icon-btn" onclick="updateCount('water', 1)">+</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Timer Controls -->
+                    <section class="control-group timer-section">
+                        <div class="timer-header">
+                            <h3>เวลาคงเหลือ</h3>
+                            <h2 class="time-display" id="timeRemainingDisplay">120:00</h2>
+                        </div>
+                        <div class="timer-controls">
+                            <button class="btn primary" id="btnStartTimer" onclick="startTimer()">เริ่ม</button>
+                            <button class="btn warning" id="btnPauseTimer" onclick="pauseTimer()">พัก</button>
+                            <button class="btn secondary" id="btnAddTime" onclick="addTime(10)">+10 นาที</button>
+                            <button class="btn danger" id="btnResetTimer" onclick="resetTimer()">รีเซ็ต</button>
+                        </div>
+                    </section>
+
+                    <div class="spacer"></div>
+
+                    <!-- Final Calculation -->
+                    <section class="summary-section">
+                        <div class="summary-row">
+                            <span>รวมทั้งสิ้น</span>
+                            <strong class="total-price" id="totalPriceDisplay">0 ฿</strong>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="btn secondary large" id="btnCheckout"
+                                onclick="checkout()">เรียกเก็บเงิน</button>
+                            <button class="btn success large hidden" id="btnPayQR" onclick="openPaymentModal()">ชำระเงิน
+                                (QR)</button>
+                            <button class="btn danger large outline" id="btnClearTable"
+                                onclick="clearTable()">เคลียร์โต๊ะ</button>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state" id="emptyState">
+                    <p>คลิกเลือกโต๊ะที่ต้องการจัดการ <br> เพื่อเริ่มทำรายการ</p>
+                </div>
+
+            </aside>
+        </div>
+    </div>
+
+    <!-- 📊 DASHBOARD PAGE -->
+    <div id="dashboardPage" class="page hidden">
+        <div class="dashboard-layout">
+            <header class="dashboard-header">
+                <h2>ระบบหลังบ้าน (Dashboard)</h2>
+                <button class="btn outline" onclick="navigateTo('homePage')">← กลับหน้าหลัก</button>
+            </header>
+
+            <div class="dashboard-body">
+                <!-- Daily Profit Summary -->
+                <section class="dash-section">
+                    <h3>💰 สรุปยอดขายรายวัน (Daily Profit)</h3>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">ยอดขายทั้งหมด (Revenue)</span>
+                            <span class="stat-value text-secondary" id="dashTotalRevenue">0 ฿</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">ต้นทุนโดยประมาณ (Est. Cost)</span>
+                            <span class="stat-value text-warning" id="dashTotalCost">0 ฿</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">กำไรสุทธิ (Net Profit)</span>
+                            <span class="stat-value text-success" id="dashNetProfit">0 ฿</span>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="dash-columns">
+                    <!-- Stock Management -->
+                    <section class="dash-section flex-1">
+                        <div class="section-title-row">
+                            <h3>📦 จัดการสต็อก (Stock Management)</h3>
+                            <button class="btn secondary small" onclick="resetStock()">รีเซ็ตสต็อกเริ่มต้น</button>
+                        </div>
+                        <div class="stock-list" id="stockListContainer">
+                            <!-- Stock items injected via JS -->
+                        </div>
+                    </section>
+
+                    <!-- Sales Report -->
+                    <section class="dash-section flex-1">
+                        <div class="section-title-row">
+                            <h3>📈 ประวัติการขาย (Sales Report)</h3>
+                            <button class="btn danger outline small" onclick="clearSalesHistory()">ล้างประวัติ</button>
+                        </div>
+                        <div class="sales-history-container">
+                            <table class="sales-table">
+                                <thead>
+                                    <tr>
+                                        <th>เวลา</th>
+                                        <th>โต๊ะ</th>
+                                        <th>ยอดรวม</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="salesHistoryBody">
+                                    <!-- Sales rows injected via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 💳 PAYMENT PAGE -->
+    <div id="paymentPage" class="page hidden">
+        <div class="payment-layout">
+            <div class="payment-header">
+                <h3>ชำระเงิน (โต๊ะ <span id="paymentTableId"></span>)</h3>
+                <button class="btn outline" onclick="navigateTo('homePage')">← ยกเลิก</button>
+            </div>
+            <div class="payment-body">
+                <div class="payment-total">
+                    <span>ยอดที่ต้องชำระ</span>
+                    <h2 class="total-amount" id="paymentTotalAmount">0 ฿</h2>
+                </div>
+
+                <div class="qr-container">
+                    <p class="text-muted">สแกน QR Code เพื่อชำระเงิน</p>
+                    <div class="qr-placeholder">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/d/d0/QR_code_for_mobile_English_Wikipedia.svg"
+                            alt="Mock QR Code" width="150">
+                    </div>
+                </div>
+
+                <div class="payment-actions">
+                    <button class="btn outline large" onclick="navigateTo('homePage')">ยกเลิก</button>
+                    <button class="btn success large" onclick="confirmPayment()">ยืนยันการชำระเงิน</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
